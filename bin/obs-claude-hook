@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# SessionStart hook: na primeira sessão do Claude após ligar o PC, pede ao Claude
+# que pergunte ao Andrade se deseja registrar o dia no OBS.
+# A marca fica em $XDG_RUNTIME_DIR (apagada a cada reinício), então pergunta 1x por boot.
+# A mesma marca é usada pelo Domingo's: quem abrir primeiro pergunta, o outro fica quieto.
+# Dentro do Domingo's (DOMINGOS_ORIGEM definido) quem pergunta é o cartão do próprio app.
+[ -n "$DOMINGOS_ORIGEM" ] && exit 0
+FLAG="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/obs-claude-asked-$(cat /proc/sys/kernel/random/boot_id)"
+[ -e "$FLAG" ] && exit 0
+touch "$FLAG"
+
+STATUS="$("$HOME/.local/bin/obsctl" status 2>/dev/null | tail -1)"
+case "$STATUS" in *gravando*|*pausado*) exit 0 ;; esac
+
+read -r -d '' MSG <<'EOF'
+[Rotina OBS — primeira sessão do Claude desde que o computador foi ligado]
+Antes de qualquer outra coisa, na sua primeira resposta, pergunte ao usuário exatamente:
+
+Olá Andrade, deseja registrar o dia no OBS?
+
+A) Sim, inicie a gravação de registros padrões. (gravação da tela inteira do computador.)
+B) Não.
+C) Sim, iremos fazer um registro com objetivos diferentes. (gravação da tela inteira mais áudio.)
+
+Use a ferramenta AskUserQuestion se estiver disponível. Depois, conforme a resposta, rode no Bash:
+A → ~/.local/bin/obsctl padrao   |   B → nada   |   C → ~/.local/bin/obsctl completo
+Em seguida continue normalmente com o que o usuário pediu.
+Comandos a qualquer momento: obsctl start | stop | pause | resume | status | mute | unmute.
+EOF
+python3 -c 'import json,sys; print(json.dumps({"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":sys.argv[1]}}))' "$MSG"
