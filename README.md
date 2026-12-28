@@ -27,7 +27,7 @@ Se o OBS estiver fechado, o `obsctl` abre ele minimizado na bandeja. Só usa a b
 
 ## Como funciona a pergunta única
 
-- `bin/obs-claude-hook` é um hook `SessionStart` do Claude Code (matcher `startup`). Na primeira sessão do boot ele injeta no contexto do Claude o pedido para fazer a pergunta.
+- `bin/obs-claude-hook` roda nos hooks `SessionStart` (qualquer abertura: nova, retomada ou limpa) e `UserPromptSubmit` (reforço, na primeira mensagem) do Claude Code. No primeiro uso do boot ele injeta no contexto do Claude o pedido para fazer a pergunta.
 - A marca "já perguntei" é o arquivo `$XDG_RUNTIME_DIR/obs-claude-asked-<boot_id>`: some sozinha ao reiniciar.
 - O Domingo's usa a mesma marca, então abrir os dois no mesmo dia pergunta só no primeiro.
 

@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
-# SessionStart hook: na primeira sessão do Claude após ligar o PC, pede ao Claude
-# que pergunte ao Andrade se deseja registrar o dia no OBS.
+# Hook do Claude Code (SessionStart e UserPromptSubmit): na primeira vez que o Claude é
+# usado após ligar o PC, pede que ele pergunte ao Andrade se deseja registrar o dia no OBS.
+# Vale para conversa nova, retomada ou limpa; o UserPromptSubmit é o reforço para quando
+# o app reabre uma conversa sem disparar SessionStart.
 # A marca fica em $XDG_RUNTIME_DIR (apagada a cada reinício), então pergunta 1x por boot.
 # A mesma marca é usada pelo Domingo's: quem abrir primeiro pergunta, o outro fica quieto.
 # Dentro do Domingo's (DOMINGOS_ORIGEM definido) quem pergunta é o cartão do próprio app.
 [ -n "$DOMINGOS_ORIGEM" ] && exit 0
+ENTRADA="$(timeout 2 cat 2>/dev/null || true)"
+EVENTO="$(printf '%s' "$ENTRADA" | python3 -c 'import json,sys
+try: print(json.load(sys.stdin).get("hook_event_name") or "SessionStart")
+except Exception: print("SessionStart")')"
 FLAG="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/obs-claude-asked-$(cat /proc/sys/kernel/random/boot_id)"
 [ -e "$FLAG" ] && exit 0
 touch "$FLAG"
@@ -13,8 +19,8 @@ STATUS="$("$HOME/.local/bin/obsctl" status 2>/dev/null | tail -1)"
 case "$STATUS" in *gravando*|*pausado*) exit 0 ;; esac
 
 read -r -d '' MSG <<'EOF'
-[Rotina OBS — primeira sessão do Claude desde que o computador foi ligado]
-Antes de qualquer outra coisa, na sua primeira resposta, pergunte ao usuário exatamente:
+[Rotina OBS — primeiro uso do Claude desde que o computador foi ligado]
+Antes de qualquer outra coisa, nesta resposta, pergunte ao usuário exatamente:
 
 Olá Andrade, deseja registrar o dia no OBS?
 
@@ -27,4 +33,4 @@ A → ~/.local/bin/obsctl padrao   |   B → nada   |   C → ~/.local/bin/obsct
 Em seguida continue normalmente com o que o usuário pediu.
 Comandos a qualquer momento: obsctl start | stop | pause | resume | status | mute | unmute.
 EOF
-python3 -c 'import json,sys; print(json.dumps({"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":sys.argv[1]}}))' "$MSG"
+python3 -c 'import json,sys; print(json.dumps({"hookSpecificOutput":{"hookEventName":sys.argv[2],"additionalContext":sys.argv[1]}}))' "$MSG" "$EVENTO"

@@ -13,21 +13,23 @@ for f in obsctl obs-claude-hook; do
 done
 echo "✓ comandos em $BIN: obsctl, obs-claude-hook"
 
-# 2) hook SessionStart do Claude Code (mescla com o settings.json existente)
+# 2) hooks do Claude Code (mescla com o settings.json existente):
+#    SessionStart em qualquer abertura (nova, retomada, limpa) + UserPromptSubmit como reforço,
+#    para quando o app reabre uma conversa sem disparar SessionStart.
 python3 - "$BIN/obs-claude-hook" <<'EOF'
 import json, os, sys
 hook = sys.argv[1]
 p = os.path.expanduser("~/.claude/settings.json")
 os.makedirs(os.path.dirname(p), exist_ok=True)
 d = json.load(open(p)) if os.path.exists(p) else {}
-lista = d.setdefault("hooks", {}).setdefault("SessionStart", [])
-if not any("obs-claude-hook" in h.get("command", "") for e in lista for h in e.get("hooks", [])):
-    lista.append({"matcher": "startup", "hooks": [
-        {"type": "command", "command": hook, "args": [], "timeout": 15}]})
-    json.dump(d, open(p, "w"), indent=2, ensure_ascii=False)
-    print("✓ hook adicionado em ~/.claude/settings.json")
-else:
-    print("✓ hook já estava em ~/.claude/settings.json")
+hooks = d.setdefault("hooks", {})
+for evento in ("SessionStart", "UserPromptSubmit"):
+    lista = [e for e in hooks.get(evento, [])
+             if not any("obs-claude-hook" in h.get("command", "") for h in e.get("hooks", []))]
+    lista.append({"hooks": [{"type": "command", "command": hook, "args": [], "timeout": 15}]})
+    hooks[evento] = lista
+json.dump(d, open(p, "w"), indent=2, ensure_ascii=False)
+print("✓ hooks SessionStart e UserPromptSubmit em ~/.claude/settings.json")
 EOF
 
 # 3) WebSocket do OBS (Flatpak). Só dá para mudar com o OBS fechado.
