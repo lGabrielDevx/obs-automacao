@@ -41,7 +41,7 @@ Requisitos: Linux, OBS Studio (Flatpak `com.obsproject.Studio`), obs-websocket 5
 
 Isso cria links em `~/.local/bin` para os scripts deste repositório, adiciona o hook em `~/.claude/settings.json` (sem apagar o que já existe) e liga o WebSocket do OBS (com o OBS fechado).
 
-Configuração recomendada do OBS usada aqui: gravações em `~/Vídeos/Registros`, nome `Registro %CCYY-%MM-%DD %hh-%mm-%ss`, formato Hybrid MP4, encoder QuickSync (GPU Intel), saída 1280×720 30 fps. As entradas de áudio globais "Áudio do desktop" e "Mic/Aux" são mutadas/desmutadas pelo `obsctl` (nomes da interface em português).
+Configuração recomendada do OBS usada aqui: gravações em `~/Vídeos/Registros`, nome `Registro %CCYY-%MM-%DD %hh-%mm-%ss`, formato Hybrid MP4, encoder QuickSync (GPU Intel) em qualidade "HQ" (ICQ 16), saída 1920×1080 30 fps (resolução nativa, texto nítido). As entradas de áudio globais "Áudio do desktop" e "Mic/Aux" são mutadas/desmutadas pelo `obsctl` (nomes da interface em português).
 
 ## Domingo's
 
